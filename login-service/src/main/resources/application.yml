@@ -1,0 +1,48 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: login-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/base_dev?currentSchema=claude_login
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        default_schema: claude_login
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: redis
+
+  cloud:
+    nacos:
+      config:
+        import-check:
+          enabled: false
+      discovery:
+        server-addr: localhost:8848
+
+jwt:
+  secret: ClaudeCodeSecretKey2026SpringCloudFoundationProject
+  expiration: 7200000
+  refresh-expiration: 604800000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always

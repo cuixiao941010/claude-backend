@@ -1,0 +1,32 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+*.jar
+*.war
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+.factorypath
+logs/
+*.log
+
+# IDE
+*.swp
+*.swo
+*~
+
+# Claude Code
+.claude/
+
+# Superpowers
+docs/
+
+# Runtime
+*.pid
+nohup.out
+/tmp/
