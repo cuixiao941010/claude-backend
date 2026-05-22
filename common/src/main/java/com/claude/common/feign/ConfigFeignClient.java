@@ -1,4 +1,4 @@
-package com.claude.biz.feign;
+package com.claude.common.feign;
 
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;

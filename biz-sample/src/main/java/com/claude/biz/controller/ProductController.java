@@ -1,7 +1,7 @@
 package com.claude.biz.controller;
 
 import com.claude.biz.entity.Product;
-import com.claude.biz.feign.ConfigFeignClient;
+import com.claude.common.feign.ConfigFeignClient;
 import com.claude.biz.repository.ProductRepository;
 import com.claude.common.result.Result;
 import lombok.RequiredArgsConstructor;

@@ -16,7 +16,7 @@ Spring Cloud microservice foundation framework. 6-module Maven project providing
 
 | Module | Port | Stack | Purpose |
 |--------|------|-------|---------|
-| `common` | - | JAR | Shared: `Result<T>`, `JwtUtil`, `RedisConfig`, `GlobalExceptionHandler`, `BizException` |
+| `common` | - | JAR | Shared: `Result<T>`, `JwtUtil`, `RedisConfig`, `GlobalExceptionHandler`, `BizException`, Feign clients (`com.claude.common.feign`) |
 | `gateway` | 8080 | WebFlux | API gateway + JWT auth global filter. Routes to all services. |
 | `login-service` | 8081 | Servlet | User/Role/Permission CRUD, login/logout/refresh JWT tokens |
 | `config-service` | 8082 | Servlet | Dictionary type/data CRUD with Redis cache (@Cacheable) |
@@ -64,10 +64,59 @@ Nacos runs in standalone mode (`-Dnacos.standalone=true`) with embedded Derby fo
 ## How to Build
 
 ```bash
-cd D:/Project/claudeCodeTest/backend-test
-mvn compile -DskipTests -pl <module> -am   # single module + dependencies
-mvn compile -DskipTests                     # all modules
+cd D:/Project/claudeCodeTest/claude-backend
+mvn install -DskipTests -pl <module> -am   # single module + dependencies
+mvn install -DskipTests                     # all modules
 ```
+
+**Important:** After changing `common` module code, run `mvn install -DskipTests -pl common` before starting dependent services. `spring-boot:run` resolves `common` from the local Maven repository, not the reactor — outdated JARs cause `ClassNotFoundException` at runtime.
+
+## How to Run (Full Stack)
+
+### Prerequisites
+PostgreSQL (port 5432) and Redis (port 6379, password `redis`) must be running.
+
+### 1. Start Nacos (must start first)
+
+```bash
+cd D:/Project/Nacos/nacos-server-3.2.1/nacos
+java -Xms512m -Xmx512m -Xmn256m \
+  -Dnacos.standalone=true \
+  -Dnacos.deployment.type=merged \
+  -Dnacos.home=. \
+  -Dloader.path=./plugins \
+  --add-opens=java.base/java.lang=ALL-UNNAMED \
+  --add-opens=java.base/java.lang.reflect=ALL-UNNAMED \
+  --add-opens=java.base/java.util=ALL-UNNAMED \
+  -jar target/nacos-server.jar \
+  --spring.config.additional-location=file:./conf/ \
+  --logging.config=file:./conf/nacos-logback.xml
+```
+
+Wait ~20 seconds for Nacos to initialize (Nacos console: http://localhost:8849).
+
+### 2. Start backend services
+
+```bash
+cd D:/Project/claudeCodeTest/claude-backend
+
+# Start in this order (each in a separate terminal, or background)
+mvn spring-boot:run -pl admin-server    # 8090
+mvn spring-boot:run -pl login-service   # 8081
+mvn spring-boot:run -pl config-service  # 8082
+mvn spring-boot:run -pl biz-sample      # 8083
+mvn spring-boot:run -pl gateway         # 8080 (start LAST)
+```
+
+### 3. Verify
+
+```bash
+for port in 8090 8081 8082 8083 8080; do
+  curl -s -o /dev/null -w "Port $port: %{http_code}\n" http://localhost:$port/actuator/health
+done
+```
+
+All return 200 = stack is healthy.
 
 ## How to Run (Single Service)
 
@@ -130,3 +179,5 @@ GET    /product/dict-demo    → Feign call result from config-service
 4. **SBA duplicate instances**: Don't add `spring-boot-admin-starter-client` to services. Nacos discovery alone is sufficient.
 5. **UTF-8 in curl**: Chinese characters in JSON body may cause encoding errors in bash/curl on Windows.
 6. **login-service password hashes in API response**: User endpoints return password hash field — filter at DTO layer if security-sensitive.
+7. **Feign clients live in `common`**: All `@FeignClient` interfaces belong in `com.claude.common.feign` package. Depend on `common` to call any service. Services using Feign must specify `@EnableFeignClients(basePackages = "com.claude.common.feign")`.
+8. **common changes require `mvn install`**: `spring-boot:run -pl <module>` pulls `common` from the local repo, not the reactor. After changing code in `common`, run `mvn install -DskipTests -pl common` before restarting dependent services.
